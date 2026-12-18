@@ -739,8 +739,13 @@ function placesView() {
     });
     if (map) {
       if (!mapView || !$("#map-note")) return; // still loading, or it couldn't load
-      const missing = matches.filter((p) => !coords(p)).length;
-      $("#map-note").textContent = missing ? `Finding ${missing} more on the map…` : "";
+      // Still to look up, versus looked up and not found (no point saying "Finding" forever).
+      const cache = geoCache();
+      const unpinned = matches.filter((p) => !coords(p));
+      const finding = unpinned.filter((p) => p.address && !(p.address in cache)).length;
+      const lost = unpinned.length - finding;
+      $("#map-note").textContent = finding ? `Finding ${finding} more on the map…`
+        : lost ? `${lost} place${lost > 1 ? "s" : ""} not on the map (address not found)` : "";
       const items = matches.map((p) => [p, coords(p)]).filter(([, c]) => c);
       mapView.draw(items);
       if (refit) mapView.fit(items.map(([, c]) => c));
